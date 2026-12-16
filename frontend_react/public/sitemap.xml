@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://burningvertex.com/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <!-- Add service landing pages here as they are created, e.g.
+       /web-design-london, /logo-design, /qa-testing, /image-restoration.
+       Do not list URLs that do not exist yet. -->
+</urlset>

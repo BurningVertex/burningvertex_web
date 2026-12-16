@@ -61,15 +61,15 @@ const Footer = () => {
   return (
     <>
      <h2 className="head-text">Contact Us</h2>
-     <h1 className="head-text">Let's grab a coffee</h1>
+     <h2 className="head-text">Let's grab a coffee</h2>
 
       <div className="app__footer-cards">
         <div className="app__footer-card ">
-          <img src={images.email} alt="email" />
+          <img src={images.email} alt="" aria-hidden="true" loading="lazy" decoding="async" />
           <a href="mailto:hello@burningvertex.com" className="p-text">hello@burningvertex.com</a>
         </div>
         <div className="app__footer-card">
-          <img src={images.mobile} alt="phone" />
+          <img src={images.mobile} alt="" aria-hidden="true" loading="lazy" decoding="async" />
           <FaWhatsapp icon="fa-brands fa-whatsapp" />
           <a href="tel:+31616931592" className="p-text">     +31616931592</a>
         </div>

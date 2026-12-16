@@ -20,7 +20,7 @@ const Navbar = () => {
   return (
     <nav className="app__navbar">
       <div className="app__navbar-logo">
-        <img src={images.navlogoblue} alt="navlogo" />
+        <img src={images.navlogoblue} alt="Burning Vertex logo" />
       </div>
 
       {/*<ul className="app__navbarsocials">

@@ -1,0 +1,80 @@
+/* Prerender the single-page site to static HTML at build time.
+   Same React app, same layout/CSS/images — the browser that builds the
+   site simply saves the finished page so visitors and search engines
+   get the full content in the first HTML response instead of an empty
+   <div id="root">. React still loads and runs exactly as before. */
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const puppeteer = require('puppeteer');
+
+const buildDir = path.join(__dirname, '..', 'build');
+const indexFile = path.join(buildDir, 'index.html');
+
+const mime = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon', '.txt': 'text/plain', '.xml': 'application/xml',
+  '.woff2': 'font/woff2', '.woff': 'font/woff', '.map': 'application/json',
+};
+
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent(req.url.split('?')[0]);
+  let file = path.join(buildDir, urlPath === '/' ? 'index.html' : urlPath);
+  if (!file.startsWith(buildDir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    file = indexFile;
+  }
+  res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+
+(async () => {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  const browser = await puppeteer.launch({
+    headless: 'new',
+    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+  });
+  try {
+    const page = await browser.newPage();
+    // Sanity CORS only allows the live origin, so proxy its public,
+    // unauthenticated queries server-side during prerendering. This lets
+    // the build bake in the real content with no token and no CORS change.
+    await page.setRequestInterception(true);
+    page.on('request', async (req) => {
+      const url = req.url();
+      if (url.includes('.sanity.io/') && url.includes('/data/query/')) {
+        try {
+          const resp = await fetch(url);
+          const body = await resp.text();
+          await req.respond({
+            status: resp.status,
+            contentType: 'application/json',
+            headers: { 'Access-Control-Allow-Origin': '*' },
+            body,
+          });
+          return;
+        } catch (e) { /* fall through to normal request */ }
+      }
+      req.continue().catch(() => {});
+    });
+    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle2', timeout: 60000 });
+    // Wait until Sanity content has rendered into the page.
+    await page.waitForFunction(
+      () => document.getElementById('root') && document.getElementById('root').innerText.length > 500,
+      { timeout: 30000 }
+    ).catch(() => console.warn('prerender: content wait timed out, saving what rendered'));
+    await new Promise((r) => setTimeout(r, 1500));
+    let html = await page.content();
+    if (!html.startsWith('<!DOCTYPE html>')) html = '<!DOCTYPE html>\n' + html;
+    fs.writeFileSync(indexFile, html);
+    console.log(`prerender: wrote ${html.length} bytes to build/index.html`);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+})().catch((err) => {
+  console.error('prerender failed:', err.message);
+  process.exit(1);
+});
