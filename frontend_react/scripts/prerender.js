@@ -62,9 +62,16 @@ const server = http.createServer((req, res) => {
     await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle2', timeout: 60000 });
     // Wait until Sanity content has rendered into the page.
     await page.waitForFunction(
-      () => document.getElementById('root') && document.getElementById('root').innerText.length > 500,
-      { timeout: 30000 }
-    ).catch(() => console.warn('prerender: content wait timed out, saving what rendered'));
+      () => {
+        const root = document.getElementById('root');
+        if (!root) return false;
+        const text = root.innerText;
+        // Static page text alone is ~1000 chars; Sanity sections push it
+        // well past that. Wait for real CMS content, not just the shell.
+        return text.length > 2500 && text.includes('Custom Website Design');
+      },
+      { timeout: 45000 }
+    ).catch(() => console.warn('prerender: Sanity content wait timed out, saving what rendered'));
     await new Promise((r) => setTimeout(r, 1500));
     let html = await page.content();
     if (!html.startsWith('<!DOCTYPE html>')) html = '<!DOCTYPE html>\n' + html;
