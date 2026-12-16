@@ -6,7 +6,6 @@
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
-const puppeteer = require('puppeteer');
 
 const buildDir = path.join(__dirname, '..', 'build');
 const indexFile = path.join(buildDir, 'index.html');
@@ -30,6 +29,7 @@ const server = http.createServer((req, res) => {
 });
 
 (async () => {
+  const puppeteer = (await import('puppeteer')).default;
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = server.address().port;
   const browser = await puppeteer.launch({
