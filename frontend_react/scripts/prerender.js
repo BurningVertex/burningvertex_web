@@ -39,28 +39,40 @@ const server = http.createServer((req, res) => {
   try {
     const page = await browser.newPage();
     // Sanity CORS only allows the live origin, so proxy its public,
-    // unauthenticated queries server-side during prerendering. This lets
-    // the build bake in the real content with no token and no CORS change.
+    // unauthenticated queries server-side during prerendering. The app
+    // sends an Authorization header, which triggers a CORS preflight;
+    // answer that here too, or the browser blocks the real query.
     await page.setRequestInterception(true);
     page.on('request', async (req) => {
       const url = req.url();
       if (url.includes('.sanity.io/') && url.includes('/data/query/')) {
+        const cors = {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, OPTIONS',
+          'Access-Control-Allow-Headers': 'authorization, content-type',
+        };
         try {
+          if (req.method() === 'OPTIONS') {
+            await req.respond({ status: 204, headers: cors, body: '' });
+            return;
+          }
           const resp = await fetch(url);
           const body = await resp.text();
+          console.log(`prerender: sanity query ${resp.status} ${body.length} bytes`);
           await req.respond({
             status: resp.status,
             contentType: 'application/json',
-            headers: { 'Access-Control-Allow-Origin': '*' },
+            headers: cors,
             body,
           });
           return;
-        } catch (e) { /* fall through to normal request */ }
+        } catch (e) {
+          console.warn('prerender: sanity proxy failed:', e.message);
+        }
       }
       req.continue().catch(() => {});
     });
     await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle2', timeout: 60000 });
-    // Wait until Sanity content has rendered into the page.
     await page.waitForFunction(
       () => {
         const root = document.getElementById('root');
