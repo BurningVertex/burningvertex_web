@@ -70,7 +70,7 @@ useEffect(() => {
             <div
               className="app__work-img app__flex"
             >
-              <img src={urlFor(work.imgUrl)} alt={work.title} loading="lazy" decoding="async" />
+              <img src={urlFor(work.imgUrl, 800)} width="800" height="600" alt={work.title} loading="lazy" decoding="async" />
 
               <motion.div
                 whileHover={{ opacity: [0, 1] }}

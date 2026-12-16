@@ -48,7 +48,7 @@ const Skills = () => {
                 className="app__flex"
                 style={{ backgroundColor: skill.bgColor }}
               >
-                <img src={urlFor(skill.icon)} alt={skill.name} loading="lazy" decoding="async" />
+                <img src={urlFor(skill.icon, 200)} width="200" height="200" alt={skill.name} loading="lazy" decoding="async" />
               </div>
               <p className="p-text">{skill.name}</p>
             </motion.div>

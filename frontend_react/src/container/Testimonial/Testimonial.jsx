@@ -37,7 +37,7 @@ useEffect(() => {
       {testimonials.length && (
         <>
           <div className="app__testimonial-item app__flex">
-          <img src={urlFor(testimonials[currentIndex].imgurl)} alt={testimonials[currentIndex].name} loading="lazy" decoding="async" />
+          <img src={urlFor(testimonials[currentIndex].imgurl, 400)} width="400" height="400" alt={testimonials[currentIndex].name} loading="lazy" decoding="async" />
             <div className="app__testimonial-content">
               <p className="p-text">{testimonials[currentIndex].feedback}</p>
               <div>
@@ -66,7 +66,7 @@ useEffect(() => {
             transition={{ duration: 0.5, type: 'tween' }}
             key={brand._id}
           >
-            <img src={urlFor(brand.imgUrl)} alt={brand.name} loading="lazy" decoding="async" />
+            <img src={urlFor(brand.imgUrl, 300)} width="300" height="150" alt={brand.name} loading="lazy" decoding="async" />
           </motion.div>
         ))}
       </div>

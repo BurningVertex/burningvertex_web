@@ -12,4 +12,4 @@ export const client = createClient({
 
 const builder = imageUrlBuilder(client);
 
-export const urlFor = (source) => builder.image(source).width(1000).auto('format').quality(90);
+export const urlFor = (source, width = 1000) => builder.image(source).width(width).auto('format').quality(90);
