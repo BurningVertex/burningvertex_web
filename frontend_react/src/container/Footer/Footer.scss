@@ -93,10 +93,12 @@
       outline: none;
       margin: 2rem 0 0 0;
       font-family: var(--font-base);
-      transition: cubic-bezier(0.55, 0.085, 0.68, 0.53);
+      transition: all 0.3s ease;
       cursor: pointer;
       &:hover {
-        background-color: #2430af;
+        background-color: #5aa9f7;
+        box-shadow: 0 8px 20px rgba(218, 28, 91, 0.35);
+        transform: translateY(-2px);
       }
     }
     @media screen and (max-width: 768px) {

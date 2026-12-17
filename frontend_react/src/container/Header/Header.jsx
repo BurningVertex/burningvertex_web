@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { AppWrap } from '../../wrapper';
 import { images } from '../../constants';
+import FloatingCubes from './FloatingCubes';
 import './Header.scss';
 //import CookieConsent from "react-cookie-consent";
 
@@ -18,6 +19,7 @@ const scaleVariants = {
 
 const Header = () => (
   <div className="app__header app__flex">
+    <FloatingCubes />
     <h1 style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>Burning Vertex — Web Design London: Custom Web Design, Logo Design &amp; Branding, App &amp; Game QA Testing and Image Restoration</h1>
     <motion.div
       whileInView={{ x: [-100, 0], opacity: [0, 1] }}

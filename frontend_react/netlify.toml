@@ -1,0 +1,7 @@
+# Netlify config. Base directory, publish directory and build command are
+# already set in the Netlify UI (base: frontend_react, publish: build,
+# command: CI=false npm run build) and are intentionally NOT overridden here.
+# This file only declares where serverless functions live, relative to the
+# base directory, so /.netlify/functions/contact is deployed.
+[functions]
+  directory = "netlify/functions"

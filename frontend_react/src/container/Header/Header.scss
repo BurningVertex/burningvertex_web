@@ -221,3 +221,42 @@
     margin: 2rem 0;
   }
 }
+/* Floating cubes background layer */
+.app__header {
+  position: relative;
+}
+
+.app__header-info,
+.app__header-img,
+.app__header-circles {
+  position: relative;
+  z-index: 1;
+}
+
+.app__header-cubes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.floating-cube {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+  opacity: 0.85;
+
+  svg {
+    display: block;
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-cube {
+    will-change: auto;
+  }
+}

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { images } from '../../constants';
 import { AppWrap, MotionWrap } from '../../wrapper';
-import { client } from '../../client';
 import './Footer.scss';
 import { FaWhatsapp } from 'react-icons/fa';
 
@@ -49,13 +48,26 @@ const Footer = () => {
 			return;
 		}
 
-		client
-			.create(contact)
-			.then(() => {
+		fetch('/.netlify/functions/contact', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				name: contact.name,
+				email: contact.email,
+				message: contact.message,
+				company: formData.company || '',
+			}),
+		})
+			.then((res) => {
+				if (!res.ok) throw new Error('Send failed');
 				setLoading(false);
 				setIsFormSubmitted(true);
 			})
-			.catch((err) => console.log(err));
+			.catch((err) => {
+				console.log(err);
+				setLoading(false);
+				setDanger(true);
+			});
 	};
 
   return (
@@ -114,6 +126,16 @@ const Footer = () => {
             />
           </div>
       
+          <input
+            type='text'
+            name='company'
+            value={formData.company || ''}
+            onChange={handleChangeInput}
+            style={{ display: 'none' }}
+            tabIndex='-1'
+            autoComplete='off'
+            aria-hidden='true'
+          />
           <button type='submit' className='p-text' onClick={handleSubmit}>
             {!loading ? 'Send Message' : 'Sending...'}
           </button>
