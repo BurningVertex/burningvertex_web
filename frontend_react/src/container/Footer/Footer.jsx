@@ -62,6 +62,13 @@ const Footer = () => {
 				if (!res.ok) throw new Error('Send failed');
 				setLoading(false);
 				setIsFormSubmitted(true);
+				// Confetti code loads only now, on success, so the
+				// initial bundle and page performance are untouched.
+				if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+					import('./confetti')
+						.then((mod) => mod.default())
+						.catch(() => {});
+				}
 			})
 			.catch((err) => {
 				console.log(err);
@@ -141,7 +148,13 @@ const Footer = () => {
           </button>
         </form>
       ) : (
-        <h3 className='thankyou'>Sent! We Will Be In Touch</h3>
+        <div className='thankyou' role='status' aria-live='polite'>
+          <h3>Message sent — thank you{name ? `, ${name.trim().split(' ')[0]}` : ''}!</h3>
+          <p>
+            We&apos;ve received your message and will be in touch within one
+            working day. Talk soon!
+          </p>
+        </div>
       )}
           </>
         );
