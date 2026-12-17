@@ -34,7 +34,7 @@ const About = () => {
             className="app__profile-item"
             key={about.title + index}
           >
-            <img src={urlFor(about.imgUrl, 800)} width="800" height="600" alt={about.title} loading="lazy" decoding="async" />
+            <img src={urlFor(about.imgUrl, 800)} srcSet={`${urlFor(about.imgUrl, 400)} 400w, ${urlFor(about.imgUrl, 800)} 800w`} sizes="(max-width: 600px) 90vw, 400px" width="800" height="600" alt={about.title} loading="lazy" decoding="async" />
             <h2 className="bold-text" style={{ marginTop: 20 }}>{about.title}</h2>
             <p className="p-text" style={{ marginTop: 10 }}>{about.description}</p>
           </motion.div>

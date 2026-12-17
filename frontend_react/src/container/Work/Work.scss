@@ -95,6 +95,17 @@
   }
 }
 
+// Logo/branding pieces: show the whole logo instead of cropping its
+// sides to fill the card (e.g. Valkenburg, flowX). Photos keep cover.
+.app__work-img--contain {
+  background-color: #fff;
+  border-radius: 0.5rem;
+
+  img {
+    object-fit: contain;
+  }
+}
+
 .app__work-hover {
   position: absolute;
   top: 0;
