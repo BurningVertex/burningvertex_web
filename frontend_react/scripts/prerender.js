@@ -32,10 +32,20 @@ const server = http.createServer((req, res) => {
   const puppeteer = (await import('puppeteer')).default;
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = server.address().port;
-  const browser = await puppeteer.launch({
-    headless: 'new',
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
-  });
+  let browser;
+  try {
+    browser = await puppeteer.launch({
+      headless: 'new',
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
+  } catch (err) {
+    console.log('prerender: Chrome missing, installing:', err.message.split('\n')[0]);
+    require('child_process').execSync('npx puppeteer browsers install chrome', { stdio: 'inherit' });
+    browser = await puppeteer.launch({
+      headless: 'new',
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
+  }
   try {
     const page = await browser.newPage();
     // Capture each Sanity result so it can be baked into the HTML and
