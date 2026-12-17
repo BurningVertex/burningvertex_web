@@ -1,5 +1,5 @@
 import React from 'react';
-import { createRoot, hydrateRoot } from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
 
 import App from './App';
 import './index.css';
@@ -11,10 +11,11 @@ const app = (
   </React.StrictMode>
 );
 
-// The production page is prerendered at build time (same app, same look),
-// so hydrate the existing markup when it is there; otherwise render fresh.
-if (container.hasChildNodes()) {
-  hydrateRoot(container, app);
-} else {
-  createRoot(container).render(app);
-}
+// The production page is prerendered at build time (same app, same look)
+// so visitors and search engines get full content in the first HTML.
+// React then renders fresh over it, seeded with the same Sanity data
+// baked into the page (src/prerenderedData.js), so the content does not
+// change or flash. Hydrating instead produced React #418 mismatch
+// errors: the prerendered markup carries framer-motion's finished
+// animation styles, which never match a first client render.
+createRoot(container).render(app);

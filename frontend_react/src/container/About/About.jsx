@@ -3,9 +3,10 @@ import { motion } from 'framer-motion';
 import { AppWrap, MotionWrap } from '../../wrapper';
 import './About.scss';
 import { urlFor, client } from '../../client';
+import { prerendered } from '../../prerenderedData';
 
 const About = () => {
-  const [abouts, setAbouts] = useState([]);
+  const [abouts, setAbouts] = useState(() => prerendered('abouts'));
 
   useEffect(() => {
   const query = `*[_type == "abouts"]{

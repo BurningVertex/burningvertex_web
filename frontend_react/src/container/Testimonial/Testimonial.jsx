@@ -1,19 +1,38 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { HiChevronLeft, HiChevronRight } from 'react-icons/hi';
 import { motion } from 'framer-motion';
 
 import { AppWrap, MotionWrap } from '../../wrapper';
 import { urlFor, client } from '../../client';
+import { prerendered } from '../../prerenderedData';
 import './Testimonial.scss';
 
 
 const Testimonial = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [testimonials, setTestimonials] = useState([]);
-  const [brands, setBrands] = useState([]);
+  const [testimonials, setTestimonials] = useState(() => prerendered('testimonials'));
+  const [brands, setBrands] = useState(() => prerendered('brands'));
 
   const handleClick = (index) => {
     setCurrentIndex(index);
+  };
+
+  const touchStartX = useRef(null);
+
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(deltaX) < 50) return;
+    if (deltaX < 0) {
+      handleClick(currentIndex === testimonials.length - 1 ? 0 : currentIndex + 1);
+    } else {
+      handleClick(currentIndex === 0 ? testimonials.length - 1 : currentIndex - 1);
+    }
   };
 
 useEffect(() => {
@@ -36,7 +55,7 @@ useEffect(() => {
     <>
       {testimonials.length && (
         <>
-          <div className="app__testimonial-item app__flex">
+          <div className="app__testimonial-item app__flex" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
           <img src={urlFor(testimonials[currentIndex].imgurl, 400)} width="400" height="400" alt={testimonials[currentIndex].name} loading="lazy" decoding="async" />
             <div className="app__testimonial-content">
               <p className="p-text">{testimonials[currentIndex].feedback}</p>

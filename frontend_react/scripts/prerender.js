@@ -38,6 +38,10 @@ const server = http.createServer((req, res) => {
   });
   try {
     const page = await browser.newPage();
+    // Capture each Sanity result so it can be baked into the HTML and
+    // used to seed React's initial state on hydration (see
+    // src/prerenderedData.js). Keyed by the query's _type.
+    const prerenderedData = {};
     // Sanity CORS only allows the live origin, so proxy its public,
     // unauthenticated queries server-side during prerendering. The app
     // sends an Authorization header, which triggers a CORS preflight;
@@ -58,6 +62,12 @@ const server = http.createServer((req, res) => {
           }
           const resp = await fetch(url);
           const body = await resp.text();
+          try {
+            const type = (new URL(url).searchParams.get('query') || '')
+              .match(/_type\s*==\s*"([a-z]+)"/);
+            const result = JSON.parse(body).result;
+            if (type && Array.isArray(result)) prerenderedData[type[1]] = result;
+          } catch (e) { /* seeding is best-effort; fetch still works */ }
           console.log(`prerender: sanity query ${resp.status} ${body.length} bytes`);
           await req.respond({
             status: resp.status,
@@ -86,6 +96,9 @@ const server = http.createServer((req, res) => {
     ).catch(() => console.warn('prerender: Sanity content wait timed out, saving what rendered'));
     await new Promise((r) => setTimeout(r, 1500));
     let html = await page.content();
+    const seed = JSON.stringify(prerenderedData).replace(/</g, '\\u003c');
+    html = html.replace('</head>',
+      `<script>window.__BV_PRERENDERED__=${seed};</script></head>`);
     if (!html.startsWith('<!DOCTYPE html>')) html = '<!DOCTYPE html>\n' + html;
     fs.writeFileSync(indexFile, html);
     console.log(`prerender: wrote ${html.length} bytes to build/index.html`);

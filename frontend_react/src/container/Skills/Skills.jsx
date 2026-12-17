@@ -6,11 +6,12 @@ import { useMediaQuery } from "react-responsive";
 
 import "./Skills.scss";
 import { urlFor, client } from "../../client";
+import { prerendered } from "../../prerenderedData";
 import { AppWrap, MotionWrap } from "../../wrapper";
 
 const Skills = () => {
-  const [experiences, setExperiences] = useState([]);
-  const [skills, setSkills] = useState([]);
+  const [experiences, setExperiences] = useState(() => prerendered('experiences'));
+  const [skills, setSkills] = useState(() => prerendered('skills'));
   const isMobile = useMediaQuery({ query: "(max-width:700px)" });
 
  useEffect(() => {

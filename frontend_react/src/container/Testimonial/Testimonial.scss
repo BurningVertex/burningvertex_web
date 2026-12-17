@@ -101,9 +101,16 @@
         color: var(--secondary-color);
       }
   
-      &:hover {
+      @media (hover: hover) {
+        &:hover {
+          background-color: var(--secondary-color);
+          svg {
+            color: var(--white-color);
+          }
+        }
+      }
+      &:active {
         background-color: var(--secondary-color);
-  
         svg {
           color: var(--white-color);
         }
