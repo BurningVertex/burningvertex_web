@@ -41,7 +41,7 @@ const Header = () => (
       transition={{ duration: 0.5, delayChildren: 0.5 }}
       className="app__header-img"
     >
-      <img src={images.bvlogo} width="1725" height="713" alt="Burning Vertex Web Design & Branding Creative Studio" fetchPriority="high" decoding="async" />
+      <img src={images.bvlogo} srcSet={`${images.bvlogo640} 640w, ${images.bvlogo800} 800w, ${images.bvlogo960} 960w, ${images.bvlogo} 1725w`} sizes="(max-width: 450px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 4rem), 38vw" width="1725" height="713" alt="Burning Vertex Web Design & Branding Creative Studio" fetchPriority="high" decoding="async" />
       <motion.img
         whileInView={{ scale: [0, 1] }}
         transition={{ duration: 1, ease: 'easeInOut' }}

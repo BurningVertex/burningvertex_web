@@ -56,7 +56,7 @@ useEffect(() => {
       {testimonials.length && (
         <>
           <div className="app__testimonial-item app__flex" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-          <img src={urlFor(testimonials[currentIndex].imgurl, 400)} width="400" height="400" alt={testimonials[currentIndex].name} loading="lazy" decoding="async" />
+          <img src={urlFor(testimonials[currentIndex].imgurl, 400)} srcSet={`${urlFor(testimonials[currentIndex].imgurl, 200)} 200w, ${urlFor(testimonials[currentIndex].imgurl, 300)} 300w, ${urlFor(testimonials[currentIndex].imgurl, 400)} 400w`} sizes="(min-width: 2000px) 150px, 100px" width="400" height="400" alt={testimonials[currentIndex].name} loading="lazy" decoding="async" />
             <div className="app__testimonial-content">
               <p className="p-text">{testimonials[currentIndex].feedback}</p>
               <div>
