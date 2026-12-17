@@ -76,6 +76,10 @@
       font-weight: 400;
       color: var(--gray-color);
       margin-top: 5px;
+
+      @media screen and (min-width: 2000px) {
+        font-size: 1.75rem;
+      }
     }
   
     @media screen and (max-width: 600px) {
