@@ -7,6 +7,7 @@ import './App.scss';
 const App = () => (
   <div className="app">
     <Navbar />
+    <main>
     <Header />
     <CookieConsent
     expires={365}>
@@ -16,6 +17,7 @@ const App = () => (
     <Skills />
     <Testimonial />
     <Footer />
+    </main>
   </div>
 );
 

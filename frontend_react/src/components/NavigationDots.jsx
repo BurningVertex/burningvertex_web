@@ -10,6 +10,7 @@ const NavigationDots = ({ active }) => (
         href={`#${item}`}
         key={item + index}
         className="app__navigation-dot"
+        aria-label={`Go to ${item} section`}
         style={active === item ? { backgroundColor: '#da1c5c' } : {}}
       />
     ))}
