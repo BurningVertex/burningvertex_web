@@ -60,8 +60,8 @@ useEffect(() => {
             <div className="app__testimonial-content">
               <p className="p-text">{testimonials[currentIndex].feedback}</p>
               <div>
-                <h4 className="bold-text">{testimonials[currentIndex].name}</h4>
-                <h5 className="p-text">{testimonials[currentIndex].company}</h5>
+                <h3 className="bold-text">{testimonials[currentIndex].name}</h3>
+                <p className="p-text">{testimonials[currentIndex].company}</p>
               </div>
             </div>
           </div>

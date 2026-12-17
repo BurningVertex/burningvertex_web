@@ -70,7 +70,7 @@ const Skills = () => {
                       data-tooltip-id={work.name}
                       className="app__skills-exp-work"
                     >
-                      <h4 className="bold-text">{work.name}</h4>
+                      <h3 className="bold-text">{work.name}</h3>
                       <p className="p-text">{work.company}</p>
                     </motion.div>
                     <ReactTooltip
