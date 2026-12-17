@@ -71,7 +71,7 @@ useEffect(() => {
             <div
               className="app__work-img app__flex"
             >
-              <img src={urlFor(work.imgUrl, 800)} srcSet={`${urlFor(work.imgUrl, 400)} 400w, ${urlFor(work.imgUrl, 800)} 800w`} sizes="(max-width: 600px) 90vw, 400px" width="800" height="600" alt={work.title} loading="lazy" decoding="async" />
+              <img src={urlFor(work.imgUrl, 800)} srcSet={`${urlFor(work.imgUrl, 400)} 400w, ${urlFor(work.imgUrl, 800)} 800w`} sizes="270px" width="800" height="600" alt={work.title} loading="lazy" decoding="async" />
 
               <motion.div
                 whileHover={{ opacity: [0, 1] }}

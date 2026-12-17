@@ -61,7 +61,7 @@ useEffect(() => {
               <p className="p-text">{testimonials[currentIndex].feedback}</p>
               <div>
                 <h3 className="bold-text">{testimonials[currentIndex].name}</h3>
-                <p className="p-text">{testimonials[currentIndex].company}</p>
+                <p className="p-text testimonial-company">{testimonials[currentIndex].company}</p>
               </div>
             </div>
           </div>
