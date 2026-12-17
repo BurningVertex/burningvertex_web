@@ -1,13 +1,16 @@
 # Netlify headers for burningvertex.com
-# Security headers pack 2026-12-17.
-# CSP is REPORT-ONLY first: violations appear in DevTools console,
-# nothing is blocked. Enforce only after a clean observation period.
-# Note: the prerendered HTML contains an inline hydration-seed script
+# Security headers pack 2026-12-17, CSP enforcing from 2026-12-17
+# after a clean report-only observation (no violations).
+# The prerendered HTML contains an inline hydration-seed script
 # (window.__BV_PRERENDERED__) whose content changes whenever Sanity
-# content changes, so a fixed script hash would break on every publish.
-# That is why script-src keeps 'unsafe-inline' during report-only;
-# the enforcement step should move the seed to an external JSON file
-# or generate the hash at build time and inject it into _headers.
+# content changes, so scripts/prerender.js computes its sha256 hash
+# at build time and replaces the CSP hash placeholder in build/_headers.
+# That keeps script-src free of 'unsafe-inline' and future-proof:
+# every build hashes whatever seed it just baked in.
+# style-src keeps 'unsafe-inline' for framer-motion inline styles.
+# connect-src includes the Iconify API hosts: @iconify/react fetches
+# the X and Fiverr social icons at runtime. Inlining those two icons
+# later would let these hosts (and the dependency) be removed.
 
 /*
   X-Content-Type-Options: nosniff
@@ -16,8 +19,8 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), interest-cohort=()
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.sanity.io; font-src 'self'; connect-src 'self' https://*.apicdn.sanity.io https://*.api.sanity.io; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' '__BV_CSP_HASH__'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.sanity.io; font-src 'self'; connect-src 'self' https://*.apicdn.sanity.io https://*.api.sanity.io https://api.iconify.design https://api.simplesvg.com https://api.unisvg.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
 
 # Hashed Create React App assets: safe to cache for a year.
 /static/*

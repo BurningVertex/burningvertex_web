@@ -3,6 +3,7 @@
    site simply saves the finished page so visitors and search engines
    get the full content in the first HTML response instead of an empty
    <div id="root">. React still loads and runs exactly as before. */
+const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -112,6 +113,37 @@ const server = http.createServer((req, res) => {
     if (!html.startsWith('<!DOCTYPE html>')) html = '<!DOCTYPE html>\n' + html;
     fs.writeFileSync(indexFile, html);
     console.log(`prerender: wrote ${html.length} bytes to build/index.html`);
+    // Enforcing CSP without 'unsafe-inline': hash every inline
+    // executable script in the finished HTML (the hydration seed;
+    // JSON-LD is non-executable and needs no hash) and inject the
+    // hash(es) into build/_headers, replacing the placeholder from
+    // public/_headers. Regenerated every build, so Sanity publishes
+    // can never stale-date the hash.
+    const headersFile = path.join(buildDir, '_headers');
+    if (fs.existsSync(headersFile)) {
+      const hashes = [];
+      const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+      let match;
+      while ((match = scriptRe.exec(html)) !== null) {
+        const attrs = match[1];
+        const body = match[2];
+        if (/\bsrc\s*=/.test(attrs) || !body) continue;
+        const type = (attrs.match(/\btype\s*=\s*["']([^"']+)["']/) || [])[1];
+        if (type && !/^(text|application)\/(java|ecma)script$|^module$/i.test(type)) continue;
+        const hash = crypto.createHash('sha256').update(body, 'utf8').digest('base64');
+        hashes.push(`sha256-${hash}`);
+      }
+      let headers = fs.readFileSync(headersFile, 'utf8');
+      if (headers.includes('__BV_CSP_HASH__')) {
+        if (!hashes.length) throw new Error('CSP hash placeholder present but no inline scripts found');
+        headers = headers.split('__BV_CSP_HASH__').join(hashes.join("' '"));
+        if (headers.includes('__BV_CSP_HASH__')) throw new Error('CSP hash placeholder still present after injection');
+        fs.writeFileSync(headersFile, headers);
+        console.log(`prerender: CSP script hash(es) injected: ${hashes.join(' ')}`);
+      } else {
+        console.warn('prerender: no __BV_CSP_HASH__ placeholder in build/_headers, CSP unchanged');
+      }
+    }
   } finally {
     await browser.close();
     server.close();
