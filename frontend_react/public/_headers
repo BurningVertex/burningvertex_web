@@ -1,12 +1,23 @@
 # Netlify headers for burningvertex.com
-# HSTS is already enabled, so it is not repeated here.
-# No Content-Security-Policy yet: add one only after testing fonts/analytics.
+# Security headers pack 2026-12-17.
+# CSP is REPORT-ONLY first: violations appear in DevTools console,
+# nothing is blocked. Enforce only after a clean observation period.
+# Note: the prerendered HTML contains an inline hydration-seed script
+# (window.__BV_PRERENDERED__) whose content changes whenever Sanity
+# content changes, so a fixed script hash would break on every publish.
+# That is why script-src keeps 'unsafe-inline' during report-only;
+# the enforcement step should move the seed to an external JSON file
+# or generate the hash at build time and inject it into _headers.
 
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Frame-Options: SAMEORIGIN
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), interest-cohort=()
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.sanity.io; font-src 'self'; connect-src 'self' https://*.apicdn.sanity.io https://*.api.sanity.io; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
 
 # Hashed Create React App assets: safe to cache for a year.
 /static/*
