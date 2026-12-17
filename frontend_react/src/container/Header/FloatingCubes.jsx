@@ -10,9 +10,16 @@ import React, { useEffect, useRef } from 'react';
      direction the mouse is moving).
    - Purely decorative: aria-hidden, pointer-events none, behind content.
    - No React re-renders: one rAF loop writes transforms directly to DOM.
-   - Deterministic seeded layout so prerendered HTML matches first paint.
-   - prefers-reduced-motion: static. Touch/small screens: fewer cubes,
-     no mouse interaction. Pauses when header is off-screen / tab hidden. */
+   - Random start layout on every load/reload. Randomisation happens
+     only inside useEffect (positions are written straight to the DOM,
+     never rendered by React), so prerendered HTML and hydration are
+     unaffected — the prerendered markup carries no cube positions.
+   - prefers-reduced-motion: static. Small screens: fewer cubes.
+     Touch: a finger drag/swipe through the header feeds the same
+     pointer collider as the mouse, so cubes bounce off fingers too.
+     Touch listeners are passive and never preventDefault, so page
+     scrolling and taps are completely unaffected. Pauses when the
+     header is off-screen / tab hidden. */
 
 const CUBE_COUNT = 8;
 const MOBILE_COUNT = 5;
@@ -23,11 +30,6 @@ const MAX_SPEED = 3.0; // px/frame hard cap — bounce is lively, then damping s
 const CRUISE_SPEED = 0.5; // above this, strong damping eases cubes back to a drift
 const MAX_SPIN = 0.25; // deg/frame cap, slow tumble only
 const MIN_SPEED = 0.05; // px/frame, cubes never fully settle
-
-const seeded = (i, salt) => {
-  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
-  return x - Math.floor(x);
-};
 
 // Isometric wireframe cube in a 100x100 viewBox: outer hexagon plus the
 // three inner edges meeting at the centre, like the background artwork.
@@ -80,30 +82,60 @@ const FloatingCubes = () => {
       const SIZES = [320, 260, 150, 110, 80, 60, 45, 640]; // one small cube doubled to 2x the largest (640); index 7 is desktop-only, so mobile is unchanged
       const scale = width < 768 ? 0.55 : 1;
       const size = Math.round(SIZES[i % SIZES.length] * scale);
-      const angle = seeded(i, 9) * Math.PI * 2;
-      const speed = 0.05 + seeded(i, 10) * 0.13; // slow zero-g drift
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.05 + Math.random() * 0.13; // slow zero-g drift, same ambient range as before
+      const spin = (Math.random() - 0.5) * 0.16; // deg/frame, slow tumble
       return {
         size,
         radius: size * 0.44,
         mass: size * size,
-        // Seeded fractional start position, spread via a loose grid jitter
-        fx: [0.16, 0.86, 0.52, 0.34, 0.68, 0.08, 0.94, 0.84][i % 8],
-        fy: [0.30, 0.72, 0.18, 0.82, 0.48, 0.62, 0.22, 0.30][i % 8],
         x: 0, y: 0,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        rotation: seeded(i, 4) * 360,
-        spin: (seeded(i, 5) - 0.5) * 0.16, // deg/frame, slow tumble
-        baseSpin: (seeded(i, 5) - 0.5) * 0.16,
+        rotation: Math.random() * 360,
+        spin,
+        baseSpin: spin,
         visible: i < count,
         mouseCooldown: 0,
       };
     });
 
+    // Random start positions on every load/reload, inside the existing
+    // bounds (header padding included — bounds unchanged). Largest cubes
+    // are placed first; each cube tries up to 80 random spots and takes
+    // the first with no heavy overlap, or the best-spaced candidate if
+    // the header is too crowded for a clean fit (the 640px cube makes
+    // some overlap unavoidable on smaller desktop widths).
     const initPositions = () => {
-      cubes.forEach((c) => {
-        c.x = Math.min(Math.max(c.fx * width, c.radius), Math.max(c.radius, width - c.radius));
-        c.y = Math.min(Math.max(c.fy * height, c.radius), Math.max(c.radius, height - c.radius));
+      const placed = [];
+      const order = cubes
+        .map((c, i) => i)
+        .filter((i) => cubes[i].visible)
+        .sort((a, b) => cubes[b].radius - cubes[a].radius);
+      order.forEach((i) => {
+        const c = cubes[i];
+        const minX = Math.min(c.radius, width / 2);
+        const maxX = Math.max(minX, width - c.radius);
+        const minY = Math.min(c.radius, height / 2);
+        const maxY = Math.max(minY, height - c.radius);
+        let best = null;
+        let bestScore = -Infinity;
+        for (let attempt = 0; attempt < 80; attempt += 1) {
+          const x = minX + Math.random() * (maxX - minX);
+          const y = minY + Math.random() * (maxY - minY);
+          // Clearance ratio vs each placed cube: >= 1 means no overlap
+          // of the collision circles, lower means heavier overlap.
+          let score = Infinity;
+          placed.forEach((o) => {
+            const ratio = Math.hypot(x - o.x, y - o.y) / (c.radius + o.radius);
+            if (ratio < score) score = ratio;
+          });
+          if (score > bestScore) { bestScore = score; best = { x, y }; }
+          if (score >= 1) break;
+        }
+        c.x = best.x;
+        c.y = best.y;
+        placed.push(c);
       });
     };
     initPositions();
@@ -116,6 +148,7 @@ const FloatingCubes = () => {
         if (!c.visible) return;
         el.style.width = `${c.size}px`;
         el.style.height = `${c.size}px`;
+        el.style.opacity = '0.85';
         el.style.transform = `translate3d(${c.x - c.size / 2}px, ${c.y - c.size / 2}px, 0) rotate(${c.rotation}deg)`;
       });
     };
@@ -134,6 +167,48 @@ const FloatingCubes = () => {
         && mouse.y >= -MOUSE_RADIUS && mouse.y <= rect.height + MOUSE_RADIUS;
     };
     const onMouseLeave = () => { mouse.active = false; mouse.x = -9999; mouse.y = -9999; };
+
+    // Touch feeds the exact same pointer state/collider as the mouse:
+    // a finger passing over a cube knocks it in the swipe direction,
+    // with velocity derived per-frame in tick() from px/py as usual.
+    // Listeners are passive and never call preventDefault, so the page
+    // scrolls and taps register exactly as if the cubes weren't there.
+    // Coordinates are taken relative to the layer on every event, so
+    // as the page scrolls under a held finger the pointer correctly
+    // travels through the header and brushes cubes aside.
+    let touchId = null;
+    const setPointerFromTouch = (touch, resetVelocity) => {
+      const rect = layer.getBoundingClientRect();
+      mouse.x = touch.clientX - rect.left;
+      mouse.y = touch.clientY - rect.top;
+      if (resetVelocity) { mouse.px = mouse.x; mouse.py = mouse.y; mouse.vx = 0; mouse.vy = 0; }
+      mouse.active = mouse.x >= -MOUSE_RADIUS && mouse.x <= rect.width + MOUSE_RADIUS
+        && mouse.y >= -MOUSE_RADIUS && mouse.y <= rect.height + MOUSE_RADIUS;
+    };
+    const onTouchStart = (e) => {
+      if (touchId !== null) return; // already tracking a finger; ignore extras
+      const touch = e.changedTouches[0];
+      touchId = touch.identifier;
+      setPointerFromTouch(touch, true);
+    };
+    const onTouchMove = (e) => {
+      if (touchId === null) return;
+      const touch = Array.from(e.changedTouches).find((t) => t.identifier === touchId);
+      if (touch) setPointerFromTouch(touch, false);
+    };
+    const onTouchEnd = (e) => {
+      const ended = Array.from(e.changedTouches).some((t) => t.identifier === touchId);
+      if (!ended) return;
+      touchId = null;
+      if (e.touches.length > 0) {
+        // Another finger is still down: adopt it without a velocity spike.
+        touchId = e.touches[0].identifier;
+        setPointerFromTouch(e.touches[0], true);
+      } else {
+        mouse.active = false; mouse.x = -9999; mouse.y = -9999;
+        mouse.px = -9999; mouse.py = -9999; mouse.vx = 0; mouse.vy = 0;
+      }
+    };
     const onResize = () => {
       width = layer.clientWidth;
       height = layer.clientHeight;
@@ -147,6 +222,11 @@ const FloatingCubes = () => {
       window.addEventListener('mousemove', onMouseMove, { passive: true });
       document.addEventListener('mouseleave', onMouseLeave);
     }
+    // Touch works on coarse-pointer devices (and touch laptops alike).
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     window.addEventListener('resize', onResize);
 
     const collidePair = (a, b) => {
@@ -321,8 +401,8 @@ const FloatingCubes = () => {
           collidePair(active[i], active[j]);
         }
       }
-      // Mouse collisions last so the pointer always wins
-      if (mouse.active && !coarse) active.forEach(collideMouse);
+      // Pointer (mouse or finger) collisions last so it always wins
+      if (mouse.active) active.forEach(collideMouse);
 
       render();
       raf = requestAnimationFrame(tick);
@@ -357,6 +437,10 @@ const FloatingCubes = () => {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseleave', onMouseLeave);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('resize', onResize);
     };
   }, []);
